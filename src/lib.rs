@@ -14,6 +14,9 @@
 //! The verifiers do not check subgroup membership. See [`PointWrapper`] for
 //! the points that are checked and the points that are not.
 //!
+//! The decoders accept trailing bytes. Decode a proof or a signature from an
+//! untrusted source with [`CanonicalDeserializeExact`].
+//!
 //! ## Schemes
 //!
 //! - **Tiny VRF**: compact proof `(c, s)`, close to

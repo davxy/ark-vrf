@@ -5,8 +5,8 @@
 //! ring, and the proof does not show which key it is. Needs the `ring` feature.
 //!
 //! The ring prover draws its blinding from the OS random source, and `prove`
-//! panics where `getrandom` has no source. [`RingContext::new_without_blinding`]
-//! does not draw for the ring proof, and its proofs are not zero knowledge.
+//! panics where `getrandom` has no source. [`RingContext::new_insecure`] does
+//! not draw for the ring proof, and its proofs name the prover.
 //!
 //! ## Setup
 //!
@@ -307,12 +307,13 @@ impl<S: RingSuite> RingContext<S> {
         Self::construct(min_ring_size, true)
     }
 
-    /// Context whose provers make proofs with no blinding. The proofs of a key
-    /// that is not hedged are deterministic.
+    /// Context whose provers make proofs that name the prover: use it only for
+    /// test vectors.
     ///
-    /// The proofs are not zero knowledge, but verifiers with a regular context
-    /// of the same ring size accept them. Use it for test vectors.
-    pub fn new_without_blinding(min_ring_size: usize) -> Self {
+    /// The zk rows hold zeros, so the proofs of a key that is not hedged are
+    /// deterministic. Verifiers with a regular context of the same ring size
+    /// accept them.
+    pub fn new_insecure(min_ring_size: usize) -> Self {
         Self::construct(min_ring_size, false)
     }
 
@@ -349,10 +350,11 @@ impl<S: RingSuite> RingContext<S> {
 
     /// Create a prover instance for a specific position in the ring.
     ///
-    /// An index at or beyond [`Self::max_ring_size`] wraps into range. A wrong
-    /// index gives a proof that no verifier accepts. `prover_key` must come
-    /// from a setup with the domain of this context: with a key of another
-    /// domain, proving panics in the ring backend.
+    /// The key at `key_index` must be the key of the prover. An index at or
+    /// beyond [`Self::max_ring_size`] wraps into range. A wrong index, also one
+    /// that wraps, gives a proof that names the prover: do not release it.
+    /// `prover_key` must come from a setup with the domain of this context:
+    /// with a key of another domain, proving panics in the ring backend.
     pub fn ring_prover(&self, prover_key: RingProverKey<S>, key_index: usize) -> RingProver<S> {
         self.clone().into_ring_prover(prover_key, key_index)
     }
@@ -2032,7 +2034,7 @@ pub(crate) mod testing {
             ring_pks[prover_idx] = pk;
 
             // No blinding, so the proof is reproducible.
-            let ring_ctx = RingContext::<S>::new_without_blinding(max_ring_size);
+            let ring_ctx = RingContext::<S>::new_insecure(max_ring_size);
             let (prover_key, verifier_key) = ring_setup.keys(&ring_pks).unwrap();
             let prover = ring_ctx.into_ring_prover(prover_key, prover_idx);
             let proof = sk.prove_ring(io, ad, &prover);
@@ -2094,7 +2096,7 @@ pub(crate) mod testing {
 
             // No blinding, so the proof is reproducible.
             let ring_ctx =
-                RingContext::<S>::new_without_blinding(ring_setup.ring_context().max_ring_size());
+                RingContext::<S>::new_insecure(ring_setup.ring_context().max_ring_size());
             let (prover_key, verifier_key) = ring_setup.keys(self.ring_pks).unwrap();
             let prover = ring_ctx.ring_prover(prover_key, prover_idx);
 

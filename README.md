@@ -125,19 +125,16 @@ let key_commitment = proof.key_commitment();
 
 _Verify_
 ```rust,ignore
-use ark_ec::CurveGroup;
-use ark_vrf::pedersen::PedersenSuite;
-
 // Verify without knowing which specific public key was used.
 // Verifies that the secret key used to generate `output` is the same as
 // the secret key used to generate `proof.key_commitment()`.
 let res = proof.verify(io, b"aux data");
 assert!(res.is_ok());
 
-// Verify the proof was created using a specific public key.
-// This requires knowledge of the blinding factor.
-let expected = (pk.into_affine() + blinding.mul_point(BandersnatchSha512Ell2::BLINDING_BASE)).into_affine();
-assert_eq!(proof.key_commitment(), expected);
+// Attribution: the holder of `sk` proves the same I/O pairs with Thin VRF.
+// `blinding` is only for the ring prover: do not reveal it.
+let claim = sk.prove_thin(io, b"claim");
+assert!(pk.verify_thin(io, b"claim", &claim).is_ok());
 ```
 
 The secret key has the same operation as a method: `sk.prove_pedersen`.
