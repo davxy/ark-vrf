@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pedersen and Ring VRF derive the delinearization scalars after the key
   commitment `Yb`, so a prover cannot forge outputs by choosing its key after
   them. Proofs with two or more I/O pairs change.
+- For proofs with two or more I/O pairs, earlier releases derive the same
+  nonces, but a different challenge. Two proofs with the same key, I/O pairs
+  and additional data, one from an earlier release and one from 0.7.0, disclose
+  the secret key and the blinding factor. To prove such a message again, use a
+  new key or `SecretKey::with_hedged_nonce`.
 - `ring::BatchItem::new` and `BatchVerifier::push` return `Error::InvalidData`
   for a key commitment that made the ring backend panic.
 
